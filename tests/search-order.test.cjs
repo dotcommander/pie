@@ -1,0 +1,74 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const root = path.join(__dirname, '..');
+const script = fs.readFileSync(path.join(root, 'pie.js'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const rows = [
+  {n: 'team', k: [], g: {s: 1}, w: 300},
+  {n: 'pi-collab', k: ['team'], g: {s: 147}, w: 10},
+  {n: 'pi-team-mode', k: [], g: {s: 9}, w: 20},
+  {n: 'team-unknown', k: [], w: 15},
+  {n: 'pi-collab-alt', k: ['team'], g: {s: 147}, w: 5},
+  {n: 'unrelated', k: [], g: {s: 900}},
+];
+
+async function browse(parts, query) {
+  const options = [...html.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]);
+  const elements = new Map();
+  const node = id => {
+    if (!elements.has(id)) elements.set(id, {
+      setAttribute() {}, insertAdjacentHTML() {}, querySelectorAll: () => [],
+      querySelector: () => ({}), classList: {toggle() {}},
+    });
+    return elements.get(id);
+  };
+  Object.defineProperty(node('sort'), 'value', {
+    get() { return this.selected; },
+    set(value) { this.selected = options.includes(value) ? value : ''; },
+  });
+  const context = vm.createContext({
+    document: {
+      getElementById: node, querySelectorAll: () => [], addEventListener() {},
+      documentElement: {dataset: {parts: parts.length, count: parts.flat().length, updated: '2026-12-15'}},
+    },
+    localStorage: {getItem: () => null},
+    location: new URL('https://fixture.invalid/?' + query),
+    history: {replaceState() {}},
+    fetch: async url => ({
+      ok: true,
+      json: async () => parts[Number(/catalogue-(\d+)\.json$/.exec(url)[1]) - 1],
+    }),
+    URL, URLSearchParams, AbortController, setTimeout, clearTimeout, console,
+  });
+  await vm.runInContext(script, context, {filename: 'pie.js'});
+  return [...node('cards').innerHTML.matchAll(/aria-label="View ([^"]+)"/g)].map(match => match[1]);
+}
+
+test('Most stars orders team matches by descending numeric stars, then name', async () => {
+  assert.deepEqual(await browse([rows], 'q=team'),
+    ['pi-collab', 'pi-collab-alt', 'pi-team-mode', 'team', 'team-unknown']);
+});
+
+test('Relevance is opt-in and keeps the exact name first', async () => {
+  assert.deepEqual(await browse([rows], 'q=team&sort=relevance'),
+    ['team', 'team-unknown', 'pi-team-mode', 'pi-collab', 'pi-collab-alt']);
+});
+
+test('Downloads ignores name match rank', async () => {
+  assert.deepEqual(await browse([rows], 'q=team&sort=downloads'),
+    ['team', 'pi-team-mode', 'team-unknown', 'pi-collab', 'pi-collab-alt']);
+});
+
+test('reproduces and checks the pinned team search', {skip: !process.env.PIE_DATA_DIR}, async () => {
+  const parts = [1, 2, 3].map(i => JSON.parse(
+    fs.readFileSync(path.join(process.env.PIE_DATA_DIR, `catalogue-${i}.json`), 'utf8')));
+  const counts = new Map(parts.flat().map(p => [p.n, p.g?.s ?? -1]));
+  const order = await browse(parts, 'q=team');
+  assert.ok(order.length > 1);
+  const stars = order.map(name => counts.get(name));
+  assert.ok(stars.every((count, i) => i === 0 || stars[i - 1] >= count), stars.join(', '));
+});

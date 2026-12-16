@@ -186,11 +186,11 @@ function render() {
   if (!records) return;
   const matches = records.filter(p => (!onlySaved || saved.has(p.n)) && (topic === 'all' || p.groups.includes(topic))
     && (!tag || p.tags.includes(tag)) && words.every(w => p.text.includes(w)));
-  const attr = {stars: p => p.g?.s, downloads: p => p.w, recent: p => p.pushed, oldest: p => -p.pushed,
+  const attr = {stars: p => p.g?.s, relevance: p => p.g?.s, downloads: p => p.w, recent: p => p.pushed, oldest: p => -p.pushed,
     published: p => p.published}[sort];
   const rank = p => p.name === q ? 0 : p.name.startsWith(q) ? 1 : p.name.includes(q) ? 2 : 3;
   const value = p => Number.isFinite(attr(p)) ? attr(p) : -Infinity;
-  matches.sort((a,b) => (q && sort === 'stars' && rank(a) - rank(b)) ||
+  matches.sort((a,b) => (q && sort === 'relevance' && rank(a) - rank(b)) ||
     (attr ? value(b) - value(a) : sort === 'category' && (a.groups[0] || '~').localeCompare(b.groups[0] || '~')) ||
     a.name.localeCompare(b.name));
   const pages = Math.ceil(matches.length / pageSize);
