@@ -93,7 +93,17 @@ button.pill[aria-pressed=true],.pill.solid{background:var(--active);color:var(--
 .total,.controls{gap:12px}
 .total h2{font-size:21px;font-weight:650;letter-spacing:-.037em}
 #reset{color:var(--accent);font-size:13px}
-.select,.switch{height:38px;display:flex}
+.select,.switch,.group-toggle{height:38px;display:flex}
+.group-toggle{padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--sheet);font-size:13.5px;font-weight:550;white-space:nowrap;color:var(--muted)}
+.group-toggle:hover{border-color:var(--strong);color:var(--ink)}
+.group-toggle[aria-pressed=true]{background:var(--active);color:var(--on);border-color:var(--active)}
+.title h3{display:flex;align-items:center;gap:6px;font-size:18px;letter-spacing:-.035em;line-height:1.25}
+.new-badge{flex:none;display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;padding:2px 6px;border-radius:6px;background:var(--light);color:var(--accent);line-height:1.2}
+.more-repo{display:inline-flex;margin-left:7px;padding:1px 6px;border-radius:6px;background:var(--soft);color:var(--muted);font-size:11.5px;font-weight:600;vertical-align:middle}
+.more-repo:hover{background:var(--light);color:var(--accent)}
+.sparkline{display:inline-block;vertical-align:middle;margin-left:3px;color:var(--muted)}
+.sparkline.up{color:var(--accent)}
+#applied{display:flex;flex-wrap:wrap;gap:8px}
 .select{position:relative}
 .select svg{position:absolute;width:16px;pointer-events:none;left:12px}
 .select .ico:last-child{left:auto;right:10px;width:15px}

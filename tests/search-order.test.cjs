@@ -73,11 +73,29 @@ test('author handle is searchable and displayed on cards', async () => {
 
 test('Rising sort ranks packages by growth score descending', async () => {
   const custom = [
-    {n: 'steady', k: [], a: 'a', g: {s: 900}, w: 500, wp: 480},
-    {n: 'rocket', k: [], a: 'b', g: {s: 10}, w: 2000, wp: 100},
-    {n: 'climbing', k: [], a: 'c', g: {s: 5}, w: 600, wp: 200},
+    {n: 'steady', k: [], a: 'a', g: {s: 900}, w: 500, wp: 480, h: [480, 500]},
+    {n: 'rocket', k: [], a: 'b', g: {s: 10}, w: 2000, wp: 100, h: [100, 2000]},
+    {n: 'climbing', k: [], a: 'c', g: {s: 5}, w: 600, wp: 200, h: [200, 600]},
   ];
   assert.deepEqual(await browse([custom], 'sort=rising'), ['rocket', 'climbing', 'steady']);
+});
+
+test('group=1 collapses multiple packages from the same repo', async () => {
+  const custom = [
+    {n: 'mono-a', k: [], r: 'https://github.com/org/mono', g: {s: 50}, w: 200, wp: 100},
+    {n: 'mono-b', k: [], r: 'https://github.com/org/mono', g: {s: 50}, w: 150, wp: 100},
+    {n: 'solo', k: [], r: 'https://github.com/org/solo', g: {s: 20}, w: 100, wp: 80},
+  ];
+  assert.deepEqual(await browse([custom], 'group=1'), ['mono-a', 'solo']);
+});
+
+test('topic=new shows only packages without previous weekly downloads', async () => {
+  const custom = [
+    {n: 'brand-new', k: [], w: 120},
+    {n: 'existing', k: [], w: 500, wp: 400},
+    {n: 'unseen', k: []},
+  ];
+  assert.deepEqual(await browse([custom], 'topic=new'), ['brand-new']);
 });
 
 test('reproduces and checks the pinned team search', {skip: !process.env.PIE_DATA_DIR}, async () => {
