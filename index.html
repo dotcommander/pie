@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-revision="5bba05cc76a61460fa8083fcbff43f5dcba792f3" data-updated="2026-12-29" data-parts="4" data-count="8307" data-observed="5249" data-reported="16138">
+<html lang="en" data-revision="8631401a56ad3fd88cf77eacd7100c4ac90bec83" data-updated="2026-12-29" data-parts="4" data-count="8307" data-observed="5249" data-reported="16138">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -41,12 +41,14 @@
       <img class="mascot" src="slice.svg" width="486" height="300" alt="">
     </section>
     <div id="topics" class="topics" role="group" aria-label="Filter by topic"></div>
+    <section id="rising" class="rising" aria-labelledby="rising-title" hidden></section>
     <section id="results" aria-label="Packages" tabindex="-1">
       <div class="bar">
         <div class="total"><h2 id="count" aria-live="polite">Loading packages…</h2><button id="reset" hidden>Clear filters</button></div>
         <div class="controls">
           <div class="select"><i data-icon="sort"></i><select id="sort" aria-label="Sort packages">
             <option value="stars">Most stars</option>
+            <option value="rising">Rising</option>
             <option value="relevance">Relevance</option>
             <option value="downloads">Downloads</option>
             <option value="published">New releases</option>

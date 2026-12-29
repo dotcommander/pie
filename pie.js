@@ -30,7 +30,8 @@ const icons = {
   star:'m12 2.4 2.9 6.1 6.7.9-4.9 4.8 1.2 6.8-5.9-3.3L6.1 21l1.2-6.8-4.9-4.8 6.7-.9z',
   clock:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0ZM12 6.5V12l3.5 2',
   copy:'M9 9h12v12H9zM15 5V3H3v12h2', check:'m4 12 5 5L20 6',
-  download:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4'
+  download:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+  trend:'m3 17 6-6 4 4 8-8m0 0h-6m6 0v6'
 };
 const icon = name => `<svg class="ico${name === 'star' ? ' star' : ''}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>`;
 document.querySelectorAll('[data-icon]').forEach(node => node.outerHTML = icon(node.dataset.icon));
@@ -80,10 +81,16 @@ function prepare(row, id) {
   const groups = topicKeys.slice(1).filter(key => tags.some(k => topics[key][2].test(k)));
   const base = row.n.split('/').pop();
   const title = ['pi', 'pi-extension', 'pi-plugin', 'pi-package'].includes(base) ? row.n : base;
-  const author = row.n.includes('/') ? (title === row.n ? '' : row.n.split('/')[0]) : owner;
+  const fallbackAuthor = row.n.includes('/') ? (title === row.n ? '' : row.n.split('/')[0]) : owner;
+  const authorHandle = typeof row.a === 'string' ? row.a.trim() : '';
+  const author = authorHandle || fallbackAuthor;
   const subtitle = [author, row.v && 'v' + row.v].filter(Boolean).join(' · ');
-  return { ...row, id, tags, repo, groups, name, title, subtitle,
-    text: [name, owner, ...tags, row.d].join(' ').toLowerCase(),
+  const growth = Number.isFinite(row.w) && Number.isFinite(row.wp) && row.wp > 0 ? row.w - row.wp : 0;
+  const growthPct = growth > 0 ? growth / row.wp : 0;
+  const risingScore = growth >= 50 && row.w >= 100 ? growthPct * Math.log10(row.w) : 0;
+  return { ...row, id, tags, repo, groups, name, title, author, authorHandle, subtitle,
+    growth, growthPct, risingScore,
+    text: [name, owner, authorHandle, ...tags, row.d].join(' ').toLowerCase(),
     pushed: Date.parse(row.g?.p), published: Date.parse(row.t) };
 }
 
@@ -121,19 +128,51 @@ function age(time) {
   const days = Math.max(0, Math.floor((Date.now() - time) / 86400000));
   return days === 0 ? 'Today' : days < 60 ? days+'d ago' : days < 365 ? Math.floor(days/30)+'mo ago' : Math.floor(days/365)+'y ago';
 }
+function formatRise(pct) {
+  const value = Math.round(pct * 100);
+  return '+' + (value >= 1000 ? short.format(value) : number(value)) + '%';
+}
 function stats(p, full = false) {
   const sort = $('sort').value;
   const stale = p.g?.stale ? ' (last known)' : '';
   const gh = Number.isFinite(p.g?.s);
   const stars = gh ? `<a href="${esc(p.repo)}" ${target} title="${number(p.g.s)} GitHub stars${stale}">${icon('star')}${full ? number(p.g.s)+' stars' : short.format(p.g.s)}${stale ? '*' : ''}</a>` : '';
   const downloads = Number.isFinite(p.w) ? `<span title="${number(p.w)} weekly npm downloads">${icon('download')}${full ? number(p.w)+' downloads / week' : short.format(p.w)+'/wk'}</span>` : '';
+  const rise = p.growth > 0 && (full || sort === 'rising')
+    ? `<span class="rise-badge" title="${number(p.wp)} → ${number(p.w)} weekly downloads (${formatRise(p.growthPct)})">${icon('trend')}${formatRise(p.growthPct)}</span>` : '';
   const published = p.published && (full || sort === 'published' || !p.pushed);
   const time = (published ? p.published : p.pushed);
   const timeLabel = published ? 'Published ' : 'Repo activity ';
   const recent = time ? `<span title="${timeLabel}${date(time)}${published ? '' : stale}">${icon('clock')}${full ? timeLabel + date(time) : age(time)}</span>` : '';
   const extra = full && published && p.pushed ? `<span>${icon('github')}Repo activity ${date(p.pushed)}</span>` : '';
-  const first = full ? stars + downloads : (sort === 'downloads' ? downloads || stars : stars || downloads);
+  const first = full ? stars + downloads + rise : (sort === 'rising' ? rise + downloads : sort === 'downloads' ? downloads || stars : stars || downloads);
   return `<div class="stats">${first + recent + extra || '<span>Stats unavailable</span>'}</div>`;
+}
+function renderRising(show) {
+  const box = $('rising');
+  if (!box) return;
+  if (!show || !records) {
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+  const top = records.filter(p => p.risingScore > 0)
+    .sort((a, b) => b.risingScore - a.risingScore || b.growth - a.growth || a.name.localeCompare(b.name))
+    .slice(0, 6);
+  if (!top.length) {
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+  box.hidden = false;
+  box.innerHTML = `<div class="rising-head"><div><h2 id="rising-title">${icon('trend')}Rising</h2><p>Fastest weekly download growth since previous snapshot</p></div><button class="pill" id="see-rising">See all rising</button></div>
+    <div class="rising-grid">${top.map(p => `<article class="rising-card row" data-id="${p.id}">
+      <div class="head">${art(p)}<div class="title"><h3><button class="pkg" aria-label="View ${esc(p.n)}" title="${esc(p.n)}">${esc(p.title)}</button></h3>
+      <div class="sub">${esc(p.author || 'npm package')}</div></div><span class="rise-badge" title="${number(p.wp)} → ${number(p.w)} / wk">${formatRise(p.growthPct)}</span></div>
+      <div class="rising-meta"><span>${icon('download')}${short.format(p.w)}/wk</span><span class="muted">from ${short.format(p.wp)}</span></div>
+    </article>`).join('')}</div>`;
+  const btn = $('see-rising');
+  if (btn) btn.onclick = () => { $('sort').value = 'rising'; firstPage(); goToResults(); };
 }
 function card(p) {
   return `<article class="row" data-id="${p.id}">
@@ -186,15 +225,17 @@ function render() {
   if (!records) return;
   const matches = records.filter(p => (!onlySaved || saved.has(p.n)) && (topic === 'all' || p.groups.includes(topic))
     && (!tag || p.tags.includes(tag)) && words.every(w => p.text.includes(w)));
-  const attr = {stars: p => p.g?.s, relevance: p => p.g?.s, downloads: p => p.w, recent: p => p.pushed, oldest: p => -p.pushed,
-    published: p => p.published}[sort];
+  const attr = {stars: p => p.g?.s, relevance: p => p.g?.s, rising: p => p.risingScore || -Infinity,
+    downloads: p => p.w, recent: p => p.pushed, oldest: p => -p.pushed, published: p => p.published}[sort];
   const rank = p => p.name === q ? 0 : p.name.startsWith(q) ? 1 : p.name.includes(q) ? 2 : 3;
   const value = p => Number.isFinite(attr(p)) ? attr(p) : -Infinity;
   matches.sort((a,b) => (q && sort === 'relevance' && rank(a) - rank(b)) ||
     (attr ? value(b) - value(a) : sort === 'category' && (a.groups[0] || '~').localeCompare(b.groups[0] || '~')) ||
+    (sort === 'rising' && b.growth - a.growth) ||
     a.name.localeCompare(b.name));
   const pages = Math.ceil(matches.length / pageSize);
   page = Math.max(1, Math.min(page, pages));
+  renderRising(!onlySaved && !q && topic === 'all' && !tag && page === 1 && sort === 'stars');
   const start = (page-1) * pageSize;
   $('count').textContent = `${number(matches.length)} ${onlySaved ? 'saved' : matches.length === 1 ? 'package' : 'packages'}`;
   const blank = onlySaved && !saved.size;
@@ -241,7 +282,7 @@ $('more').onclick = () => {
 };
 function details(p) {
   const repoLabel = p.repo.startsWith('https://github.com/') ? 'GitHub' : 'Source';
-  show(`<div class="detail-top">${art(p)}${p.v ? 'v' + esc(p.v) : 'npm package'}${saveButton(p)}</div>
+  show(`<div class="detail-top">${art(p)}<span>${p.v ? 'v' + esc(p.v) : 'npm package'}${p.authorHandle ? ' · by ' + esc(p.authorHandle) : ''}</span>${saveButton(p)}</div>
     <h2 id="dialog-title">${esc(p.n).replace('/', '/<wbr>')}</h2>
     <p>${esc(p.d || 'No description provided.')}</p>
     ${keywords(p, true)}${stats(p, true)}

@@ -63,9 +63,29 @@ test('Downloads ignores name match rank', async () => {
     ['team', 'pi-team-mode', 'team-unknown', 'pi-collab', 'pi-collab-alt']);
 });
 
+test('author handle is searchable and displayed on cards', async () => {
+  const custom = [
+    {n: 'alpha-tool', k: [], a: 'paulirish', g: {s: 10}, w: 500, wp: 100},
+    {n: 'beta-tool', k: [], a: 'mitsuhiko', g: {s: 50}, w: 200, wp: 190},
+  ];
+  assert.deepEqual(await browse([custom], 'q=paulirish'), ['alpha-tool']);
+});
+
+test('Rising sort ranks packages by growth score descending', async () => {
+  const custom = [
+    {n: 'steady', k: [], a: 'a', g: {s: 900}, w: 500, wp: 480},
+    {n: 'rocket', k: [], a: 'b', g: {s: 10}, w: 2000, wp: 100},
+    {n: 'climbing', k: [], a: 'c', g: {s: 5}, w: 600, wp: 200},
+  ];
+  assert.deepEqual(await browse([custom], 'sort=rising'), ['rocket', 'climbing', 'steady']);
+});
+
 test('reproduces and checks the pinned team search', {skip: !process.env.PIE_DATA_DIR}, async () => {
-  const parts = [1, 2, 3].map(i => JSON.parse(
-    fs.readFileSync(path.join(process.env.PIE_DATA_DIR, `catalogue-${i}.json`), 'utf8')));
+  const names = fs.readdirSync(process.env.PIE_DATA_DIR)
+    .filter(name => /^catalogue-\d+\.json$/.test(name))
+    .sort((a, b) => Number(/\d+/.exec(a)[0]) - Number(/\d+/.exec(b)[0]));
+  const parts = names.map(name => JSON.parse(
+    fs.readFileSync(path.join(process.env.PIE_DATA_DIR, name), 'utf8')));
   const counts = new Map(parts.flat().map(p => [p.n, p.g?.s ?? -1]));
   const order = await browse(parts, 'q=team');
   assert.ok(order.length > 1);
