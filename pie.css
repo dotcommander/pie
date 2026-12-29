@@ -104,10 +104,10 @@ button.pill[aria-pressed=true],.pill.solid{background:var(--active);color:var(--
 .sparkline{display:inline-block;vertical-align:middle;margin-left:3px;color:var(--muted)}
 .sparkline.up{color:var(--accent)}
 #applied{display:flex;flex-wrap:wrap;gap:8px}
-.select{position:relative}
+.select{position:relative;min-width:0}
 .select svg{position:absolute;width:16px;pointer-events:none;left:12px}
 .select .ico:last-child{left:auto;right:10px;width:15px}
-.select select{cursor:pointer;appearance:none;border:0;width:100%;padding:0 29px 0 37px;background:transparent;border-radius:inherit;height:100%;font-size:14px;font-weight:550}
+.select select{cursor:pointer;-webkit-appearance:none;appearance:none;border:0;width:100%;min-width:0;padding:0 29px 0 37px;background:transparent;border-radius:inherit;height:100%;font-size:14px;font-weight:550}
 .select option{background:var(--sheet)}
 .switch{gap:2px;padding:3px}
 .switch button{width:33px;height:30px;border-radius:7px;color:var(--muted)}
@@ -221,9 +221,9 @@ code{font:13px/1.7 var(--mono);overflow-wrap:anywhere;user-select:all}
   .search input{font-size:16px}.search>.ico{width:20px;height:20px}kbd{display:none}
   .topics{margin-right:-18px;padding-right:18px;padding-bottom:17px;scrollbar-width:none}
   .pill{height:37px;font-size:13px}
-  .total h2{font-size:17px}.bar{gap:6px;margin:16px 0}.controls{gap:7px}
-  .total{gap:6px;align-items:flex-start;flex-direction:column}#reset{font-size:12px}
-  .select,.switch{height:35px}.switch button{height:27px;width:28px}
+  .total h2{font-size:17px}.bar{flex-wrap:wrap;gap:10px 8px;margin:16px 0}.controls{width:100%;gap:7px}
+  .total{width:100%;gap:8px;align-items:baseline;justify-content:space-between;flex-direction:row}#reset{font-size:12px}
+  .select,.switch,.group-toggle{height:35px}.group-toggle{padding:0 10px;font-size:13px;flex:none}.select{flex:1 1 auto}.switch{flex:none}.switch button{height:27px;width:28px}
   .select select{font-size:13px;padding:0 23px 0 9px}.select .ico:first-child{display:none}.select .ico:last-child{right:6px}
   #cards{grid-template-columns:1fr;gap:12px}.row{padding:18px 18px 0}.title h3{font-size:18px}
   .rising-grid{grid-template-columns:1fr;gap:10px}.rising-head{flex-direction:column;align-items:flex-start}
